@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Оюутны Стресс Шинжилгээ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body>
+
+<header class="header">
+  <div class="container header-inner">
+    <div class="logo-wrap">
+      <span class="logo-icon"></span>
+      <div>
+        <h1>Оюутны Стресс Шинжилгээ</h1>
+        <p>Амьдралын хэв маяг дээр суурилсан ML үнэлгээ</p>
+      </div>
+    </div>
+    <div class="model-badge">
+      <span class="badge-dot"></span>
+      <span>Random Forest · ±1 нарийвчлал <strong>75%</strong></span>
+    </div>
+  </div>
+</header>
+
+<main class="container main-grid">
+
+  <!-- ── FORM ── -->
+  <section class="card form-card">
+    <h2 class="card-title"> Мэдээлэл оруулах</h2>
+    <form id="stressForm">
+
+      <div class="section-label">Ерөнхий мэдээлэл</div>
+      <div class="row-2">
+        <div class="field">
+          <label>Нас</label>
+          <input type="number" name="Age" min="17" max="30" value="20" required/>
+        </div>
+        <div class="field">
+          <label>Хүйс</label>
+          <select name="Gender">
+            <option value="Male">Эрэгтэй</option>
+            <option value="Female">Эмэгтэй</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Тэнхим</label>
+          <select name="Department">
+            <option value="Science">Шинжлэх ухаан</option>
+            <option value="Engineering">Инженерчлэл</option>
+            <option value="Arts">Урлаг</option>
+            <option value="Commerce">Бизнес</option>
+            <option value="Law">Хууль</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>GPA</label>
+          <input type="number" name="CGPA" min="0" max="4" step="0.1" value="3.0" required/>
+        </div>
+      </div>
+
+      <div class="section-label">Амьдралын хэв маяг</div>
+
+      <div class="field">
+        <label>
+          Унтах цаг (цаг/шөнө)
+          <span class="badge" id="sleep_badge">7.0 ц</span>
+        </label>
+        <input type="range" name="Sleep_Duration" min="3" max="10" step="0.5" value="7"
+               oninput="syncBadge(this,'sleep_badge',v=>v+' ц')"/>
+        <div class="range-ends"><span>3 ц</span><span>10 ц</span></div>
+      </div>
+
+      <div class="field">
+        <label>
+          Биеийн идэвх (мин/долоо хоног)
+          <span class="badge" id="act_badge">120 мин</span>
+        </label>
+        <input type="range" name="Physical_Activity" min="0" max="420" step="10" value="120"
+               oninput="syncBadge(this,'act_badge',v=>v+' мин')"/>
+        <div class="range-ends"><span>0</span><span>420 мин</span></div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>
+            Нийгмийн хэрэгсэл (цаг/өдөр)
+            <span class="badge" id="sm_badge">2.0 ц</span>
+          </label>
+          <input type="range" name="Social_Media_Hours" min="0" max="10" step="0.5" value="2"
+                 oninput="syncBadge(this,'sm_badge',v=>v+' ц')"/>
+          <div class="range-ends"><span>0</span><span>10 ц</span></div>
+        </div>
+        <div class="field">
+          <label>
+            Суралцах цаг (цаг/өдөр)
+            <span class="badge" id="st_badge">4.0 ц</span>
+          </label>
+          <input type="range" name="Study_Hours" min="0" max="14" step="0.5" value="4"
+                 oninput="syncBadge(this,'st_badge',v=>v+' ц')"/>
+          <div class="range-ends"><span>0</span><span>14 ц</span></div>
+        </div>
+      </div>
+
+      <div class="section-label">Сэтгэлзүйн байдал</div>
+      <div class="field toggle-field">
+        <span class="toggle-label">Сэтгэл гутрал (Depression) байна уу?</span>
+        <label class="toggle">
+          <input type="checkbox" name="Depression" id="deprToggle"/>
+          <span class="slider"></span>
+        </label>
+        <span class="toggle-state" id="deprState">Үгүй</span>
+      </div>
+
+      <button class="btn-submit" type="submit" id="submitBtn">
+        <span id="btnText"> Стресс тодорхойлох</span>
+      </button>
+    </form>
+  </section>
+
+  <!-- ── RESULT ── -->
+  <aside class="result-col">
+
+    <!-- Placeholder -->
+    <div class="card placeholder" id="placeholder">
+      <div class="ph-icon">🧩</div>
+      <p>Мэдээллээ оруулаад<br/><strong>«Стресс тодорхойлох»</strong> дарна уу</p>
+      <ul class="ph-hints">
+        <li> Унтах цаг хамгийн нөлөөтэй хүчин зүйл</li>
+        <li> Биеийн идэвх стрессийг бууруулдаг</li>
+        <li>Нийгмийн хэрэгслийн хэрэглээ анхаарах хэрэгтэй</li>
+      </ul>
+    </div>
+
+    <!-- Result card -->
+    <div class="card result-card hidden" id="resultCard">
+
+      <!-- Score gauge -->
+      <div class="gauge-section">
+        <svg class="gauge-svg" viewBox="0 0 220 130">
+          <defs>
+            <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#4CAF50"/>
+              <stop offset="50%"  stop-color="#FF9800"/>
+              <stop offset="100%" stop-color="#F44336"/>
+            </linearGradient>
+          </defs>
+          <!-- bg arc -->
+          <path d="M 24 106 A 86 86 0 0 1 196 106"
+                fill="none" stroke="#e8ecf0" stroke-width="18" stroke-linecap="round"/>
+          <!-- colored arc -->
+          <path id="gaugeArc" d="M 24 106 A 86 86 0 0 1 196 106"
+                fill="none" stroke="url(#arcGrad)" stroke-width="18" stroke-linecap="round"
+                stroke-dasharray="269.7" stroke-dashoffset="269.7"/>
+          <!-- score -->
+          <text id="gScore" x="110" y="92"  text-anchor="middle" class="g-score">—</text>
+          <text          x="110" y="112" text-anchor="middle" class="g-sub">/ 10</text>
+        </svg>
+        <div id="levelBadge" class="level-badge">—</div>
+      </div>
+
+      <!-- Advice -->
+      <div class="advice-box" id="adviceBox"></div>
+
+      <!-- Risk summary bar -->
+      <div class="risk-summary" id="riskSummary"></div>
+
+      <!-- Factors -->
+      <h3 class="factors-heading">Хүчин зүйлсийн шинжилгээ</h3>
+      <div id="factorsList" class="factors-list"></div>
+
+      <!-- Model info footer -->
+      <div class="model-info" id="modelInfo"></div>
+    </div>
+
+  </aside>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    Энэхүү систем нь боловсролын зорилготой бөгөөд эмнэлгийн оношилгоо биш болно. ·
+    Dataset: <em>Student Depression &amp; Lifestyle 100k</em>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
