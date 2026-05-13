@@ -11,10 +11,10 @@
 <header class="header">
   <div class="container header-inner">
     <div class="logo-wrap">
-      <span class="logo-icon"></span>
+      <span class="logo-icon">🧠</span>
       <div>
         <h1>Оюутны Стресс Шинжилгээ</h1>
-        <p>Амьдралын хэв маяг дээр суурилсан ML үнэлгээ</p>
+        <p>Амьдралын хэв маяг дээр суурилсан AI шинжилгээ</p>
       </div>
     </div>
     <div class="model-badge">
@@ -26,120 +26,171 @@
 
 <main class="container main-grid">
 
-  <!-- ── FORM ── -->
+  <!-- ── STEPPER FORM ── -->
   <section class="card form-card">
-    <h2 class="card-title"> Мэдээлэл оруулах</h2>
-    <form id="stressForm">
 
-      <div class="section-label">Ерөнхий мэдээлэл</div>
-      <div class="row-2">
-        <div class="field">
-          <label>Нас</label>
-          <input type="number" name="Age" min="17" max="30" value="20" required/>
+    <!-- Progress -->
+    <div class="stepper-header">
+      <div class="step-dots">
+        <div class="step-dot active" id="dot0">
+          <span class="dot-num">1</span>
+          <span class="dot-label">Ерөнхий</span>
         </div>
-        <div class="field">
-          <label>Хүйс</label>
-          <select name="Gender">
-            <option value="Male">Эрэгтэй</option>
-            <option value="Female">Эмэгтэй</option>
-          </select>
+        <div class="step-line"></div>
+        <div class="step-dot" id="dot1">
+          <span class="dot-num">2</span>
+          <span class="dot-label">Хэв маяг</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-dot" id="dot2">
+          <span class="dot-num">3</span>
+          <span class="dot-label">Сэтгэлзүй</span>
+        </div>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </div>
+
+    <form id="stressForm" novalidate>
+
+      <!-- ── STEP 1: Ерөнхий мэдээлэл ── -->
+      <div class="step-panel active" id="step0">
+        <h2 class="step-title">📋 Ерөнхий мэдээлэл</h2>
+        <p class="step-desc">Таны үндсэн мэдээллийг оруулна уу</p>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Нас</label>
+            <input type="number" name="Age" id="Age" min="17" max="30" value="20" required/>
+          </div>
+          <div class="field">
+            <label>Хүйс</label>
+            <select name="Gender" id="Gender">
+              <option value="Male">Эрэгтэй</option>
+              <option value="Female">Эмэгтэй</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Тэнхим</label>
+            <select name="Department" id="Department">
+              <option value="Science">Шинжлэх ухаан</option>
+              <option value="Engineering">Инженерчлэл</option>
+              <option value="Arts">Урлаг</option>
+              <option value="Commerce">Бизнес</option>
+              <option value="Law">Хууль</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>GPA <span class="hint">(0.0–4.0)</span></label>
+            <input type="number" name="CGPA" id="CGPA" min="0" max="4" step="0.1" value="3.0" required/>
+          </div>
         </div>
       </div>
 
-      <div class="row-2">
-        <div class="field">
-          <label>Тэнхим</label>
-          <select name="Department">
-            <option value="Science">Шинжлэх ухаан</option>
-            <option value="Engineering">Инженерчлэл</option>
-            <option value="Arts">Урлаг</option>
-            <option value="Commerce">Бизнес</option>
-            <option value="Law">Хууль</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>GPA</label>
-          <input type="number" name="CGPA" min="0" max="4" step="0.1" value="3.0" required/>
-        </div>
-      </div>
+      <!-- ── STEP 2: Амьдралын хэв маяг ── -->
+      <div class="step-panel" id="step1">
+        <h2 class="step-title">🏃 Амьдралын хэв маяг</h2>
+        <p class="step-desc">Өдөр тутмын дэглэм, зуршлаа оруулна уу</p>
 
-      <div class="section-label">Амьдралын хэв маяг</div>
-
-      <div class="field">
-        <label>
-          Унтах цаг (цаг/шөнө)
-          <span class="badge" id="sleep_badge">7.0 ц</span>
-        </label>
-        <input type="range" name="Sleep_Duration" min="3" max="10" step="0.5" value="7"
-               oninput="syncBadge(this,'sleep_badge',v=>v+' ц')"/>
-        <div class="range-ends"><span>3 ц</span><span>10 ц</span></div>
-      </div>
-
-      <div class="field">
-        <label>
-          Биеийн идэвх (мин/долоо хоног)
-          <span class="badge" id="act_badge">120 мин</span>
-        </label>
-        <input type="range" name="Physical_Activity" min="0" max="420" step="10" value="120"
-               oninput="syncBadge(this,'act_badge',v=>v+' мин')"/>
-        <div class="range-ends"><span>0</span><span>420 мин</span></div>
-      </div>
-
-      <div class="row-2">
         <div class="field">
           <label>
-            Нийгмийн хэрэгсэл (цаг/өдөр)
-            <span class="badge" id="sm_badge">2.0 ц</span>
+            🌙 Унтах цаг (цаг/шөнө)
+            <span class="val-badge" id="sleep_badge">7.0 ц</span>
           </label>
-          <input type="range" name="Social_Media_Hours" min="0" max="10" step="0.5" value="2"
-                 oninput="syncBadge(this,'sm_badge',v=>v+' ц')"/>
-          <div class="range-ends"><span>0</span><span>10 ц</span></div>
+          <input type="range" name="Sleep_Duration" min="3" max="10" step="0.5" value="7"
+                 oninput="syncBadge(this,'sleep_badge',v=>v+' ц')"/>
+          <div class="range-ends"><span>3 ц</span><span>10 ц</span></div>
         </div>
+
         <div class="field">
           <label>
-            Суралцах цаг (цаг/өдөр)
-            <span class="badge" id="st_badge">4.0 ц</span>
+            💪 Биеийн идэвх (мин/долоо хоног)
+            <span class="val-badge" id="act_badge">120 мин</span>
           </label>
-          <input type="range" name="Study_Hours" min="0" max="14" step="0.5" value="4"
-                 oninput="syncBadge(this,'st_badge',v=>v+' ц')"/>
-          <div class="range-ends"><span>0</span><span>14 ц</span></div>
+          <input type="range" name="Physical_Activity" min="0" max="420" step="10" value="120"
+                 oninput="syncBadge(this,'act_badge',v=>v+' мин')"/>
+          <div class="range-ends"><span>0</span><span>420 мин</span></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>
+              📱 Нийгмийн хэрэгсэл
+              <span class="val-badge" id="sm_badge">2.0 ц</span>
+            </label>
+            <input type="range" name="Social_Media_Hours" min="0" max="10" step="0.5" value="2"
+                   oninput="syncBadge(this,'sm_badge',v=>v+' ц')"/>
+            <div class="range-ends"><span>0</span><span>10 ц</span></div>
+          </div>
+          <div class="field">
+            <label>
+              📚 Суралцах цаг
+              <span class="val-badge" id="st_badge">4.0 ц</span>
+            </label>
+            <input type="range" name="Study_Hours" min="0" max="14" step="0.5" value="4"
+                   oninput="syncBadge(this,'st_badge',v=>v+' ц')"/>
+            <div class="range-ends"><span>0</span><span>14 ц</span></div>
+          </div>
         </div>
       </div>
 
-      <div class="section-label">Сэтгэлзүйн байдал</div>
-      <div class="field toggle-field">
-        <span class="toggle-label">Сэтгэл гутрал (Depression) байна уу?</span>
-        <label class="toggle">
-          <input type="checkbox" name="Depression" id="deprToggle"/>
-          <span class="slider"></span>
-        </label>
-        <span class="toggle-state" id="deprState">Үгүй</span>
+      <!-- ── STEP 3: Сэтгэлзүйн байдал ── -->
+      <div class="step-panel" id="step2">
+        <h2 class="step-title">💙 Сэтгэлзүйн байдал</h2>
+        <p class="step-desc">Сүүлийн үеийн сэтгэлзүйн байдлаа тэмдэглэнэ үү</p>
+
+        <div class="depr-card">
+          <div class="depr-icon">🧠</div>
+          <div class="depr-body">
+            <div class="depr-title">Сэтгэл гутрал байна уу?</div>
+            <div class="depr-sub">Уй гашуу, ганцаардал, хоосон мэдрэмж байнга байгаа эсэх</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" name="Depression" id="deprToggle"/>
+            <span class="slider"></span>
+          </label>
+          <span class="toggle-state" id="deprState">Үгүй</span>
+        </div>
+
+        <div class="final-note">
+          <span class="note-icon">ℹ️</span>
+          <p>Оруулсан мэдээлэл дээр үндэслэн AI шинжилгээ хийж стрессийн түвшин болон зөвлөмжийг гаргана.</p>
+        </div>
       </div>
 
-      <button class="btn-submit" type="submit" id="submitBtn">
-        <span id="btnText"> Стресс тодорхойлох</span>
-      </button>
+      <!-- ── Navigation ── -->
+      <div class="step-nav">
+        <button type="button" class="btn-back hidden" id="btnBack" onclick="prevStep()">
+          ← Буцах
+        </button>
+        <div class="step-counter" id="stepCounter">1 / 3</div>
+        <button type="button" class="btn-next" id="btnNext" onclick="nextStep()">
+          Дараах →
+        </button>
+      </div>
+
     </form>
   </section>
 
   <!-- ── RESULT ── -->
   <aside class="result-col">
 
-    <!-- Placeholder -->
     <div class="card placeholder" id="placeholder">
       <div class="ph-icon">🧩</div>
-      <p>Мэдээллээ оруулаад<br/><strong>«Стресс тодорхойлох»</strong> дарна уу</p>
+      <p>Мэдээллээ алхам алхмаар оруулаад шинжилгээ хийлгэнэ үү</p>
       <ul class="ph-hints">
-        <li> Унтах цаг хамгийн нөлөөтэй хүчин зүйл</li>
-        <li> Биеийн идэвх стрессийг бууруулдаг</li>
-        <li>Нийгмийн хэрэгслийн хэрэглээ анхаарах хэрэгтэй</li>
+        <li>🌙 Унтах цаг стрессийн 59.9%-д нөлөөлнө</li>
+        <li>🏃 Биеийн идэвх 30.6%-д нөлөөлнө</li>
+        <li>🤖 AI хүчин зүйлсийг хамтад нь шинжилнэ</li>
       </ul>
     </div>
 
-    <!-- Result card -->
     <div class="card result-card hidden" id="resultCard">
 
-      <!-- Score gauge -->
       <div class="gauge-section">
         <svg class="gauge-svg" viewBox="0 0 220 130">
           <defs>
@@ -149,32 +200,38 @@
               <stop offset="100%" stop-color="#F44336"/>
             </linearGradient>
           </defs>
-          <!-- bg arc -->
           <path d="M 24 106 A 86 86 0 0 1 196 106"
                 fill="none" stroke="#e8ecf0" stroke-width="18" stroke-linecap="round"/>
-          <!-- colored arc -->
           <path id="gaugeArc" d="M 24 106 A 86 86 0 0 1 196 106"
                 fill="none" stroke="url(#arcGrad)" stroke-width="18" stroke-linecap="round"
                 stroke-dasharray="269.7" stroke-dashoffset="269.7"/>
-          <!-- score -->
           <text id="gScore" x="110" y="92"  text-anchor="middle" class="g-score">—</text>
           <text          x="110" y="112" text-anchor="middle" class="g-sub">/ 10</text>
         </svg>
         <div id="levelBadge" class="level-badge">—</div>
       </div>
 
-      <!-- Advice -->
-      <div class="advice-box" id="adviceBox"></div>
+      <div class="ai-analysis-box" id="aiAnalysisBox">
+        <div class="ai-header">
+          <span class="ai-tag">🤖 AI Шинжилгээ</span>
+          <span class="ai-sub" id="riskTotalPct"></span>
+        </div>
+        <p class="ai-why" id="aiWhy"></p>
+      </div>
 
-      <!-- Risk summary bar -->
+      <div class="priorities-section" id="prioritiesSection">
+        <h3 class="section-heading">⚡ Тэргүүлэх зөвлөмжүүд</h3>
+        <div id="prioritiesList" class="priorities-list"></div>
+      </div>
+
       <div class="risk-summary" id="riskSummary"></div>
 
-      <!-- Factors -->
-      <h3 class="factors-heading">Хүчин зүйлсийн шинжилгээ</h3>
+      <h3 class="section-heading factors-head">📊 Хүчин зүйлсийн нөлөөлөл</h3>
       <div id="factorsList" class="factors-list"></div>
 
-      <!-- Model info footer -->
       <div class="model-info" id="modelInfo"></div>
+
+      <button class="btn-retry" onclick="resetForm()">🔄 Дахин шинжлэх</button>
     </div>
 
   </aside>

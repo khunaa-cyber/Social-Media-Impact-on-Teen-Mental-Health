@@ -1,6 +1,5 @@
 """
 train_model.py — Student Lifestyle → Stress Level
-===================================================
 Dataset : student_lifestyle_100k.csv  (100,000 оюутан)
 Target  : Stress_Level (2–10)
 Split   : 70% Train / 30% Test
@@ -27,17 +26,14 @@ DATA_PATH = os.path.join(BASE_DIR, "data", "student_lifestyle_100k.csv")
 MODEL_DIR = os.path.join(BASE_DIR, "model")
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-print("=" * 66)
-print("  STUDENT LIFESTYLE → STRESS LEVEL  |  7 ЗАГВАР ХАРЬЦУУЛАХ")
-print("=" * 66)
 
-# ── 1. Өгөгдөл ──────────────────────────────────────────────────
-print("\n Өгөгдөл ачааллаж байна...")
+
+# Өгөгдөл 
 df = pd.read_csv(DATA_PATH)
 df = df.drop(columns=["Student_ID"])
 print(f"    {df.shape[0]:,} мөр, {df.shape[1]} багана")
 
-# ── 2. Encoding ──────────────────────────────────────────────────
+# Категорийн хувьсагчдыг тоон болгож хувиргах 
 encoders = {}
 for col in ["Gender", "Department"]:
     le = LabelEncoder()
@@ -46,7 +42,7 @@ for col in ["Gender", "Department"]:
 
 df["Depression"] = df["Depression"].astype(int)
 
-# ── 3. Feature / Target ──────────────────────────────────────────
+#  Багануудыг тодорхойлох
 FEATURES = ["Age", "Gender", "Department", "CGPA",
             "Sleep_Duration", "Study_Hours",
             "Social_Media_Hours", "Physical_Activity", "Depression"]
@@ -54,7 +50,7 @@ TARGET   = "Stress_Level"
 
 X, y = df[FEATURES], df[TARGET]
 
-# ── 4. 70/30 хуваах ──────────────────────────────────────────────
+#  Сургах , шалгах өгөгдөлд хуваах (70/30)
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.30, random_state=42
 )
@@ -68,7 +64,7 @@ X_train_small, _, y_train_small, _ = train_test_split(
 )
 print(f"   SVR/KNN сургалт: 10,000 мөр (хурд хэмнэх)")
 
-# ── 5. Загварууд тодорхойлох ─────────────────────────────────────
+# Загваруудыг тодорхойлох
 models = {
     "Linear Regression" : (LinearRegression(),              X_train,       y_train),
     "Ridge Regression"  : (Ridge(alpha=1.0),                X_train,       y_train),
@@ -88,9 +84,8 @@ models = {
                               max_depth=5, random_state=42), X_train,       y_train),
 }
 
-print(f"\n{'─'*66}")
 print(f"{'Загвар':<20} {'Train MAE':>9} {'Test MAE':>9} {'R²':>7} {'±1 Acc':>8} {'Хугацаа':>8}")
-print(f"{'─'*66}")
+
 
 best_model, best_mae = None, 999
 results = {}
@@ -118,9 +113,9 @@ for name, (mdl, Xtr, ytr) in models.items():
 
 print(f"{'─'*66}")
 print(f"  * SVR, K-Neighbors: 10,000 дэд өгөгдөл дээр сургасан")
-print(f"\n  🏆 Хамгийн сайн загвар: {best_model}  (MAE={best_mae:.3f})")
+print(f"\n   Хамгийн сайн загвар: {best_model}  (MAE={best_mae:.3f})")
 
-# ── 6. Шилдэг загварын дэлгэрэнгүй үнэлгээ ──────────────────────
+#  Дэлгэрэнгүй үнэлгээ
 mdl   = results[best_model]["model"]
 yte_p = results[best_model]["pred"]
 
@@ -135,9 +130,9 @@ print(f"   RMSE           : {rmse:.4f}")
 print(f"   R² Score       : {results[best_model]['te_r2']:.4f}")
 print(f"   Яг таасан      : {acc_ex*100:.1f}%")
 print(f"   ±1 нарийвчлал  : {acc_1*100:.1f}%")
-print(f"   ±2 нарийвчлал  : {acc_2*100:.1f}%")
+# ±2 нь 2–10 скалд утгагүй (дурын загвар 99%+ гаргана) → харуулахгүй
 
-# Overfitting шалгалт
+# Overfitting шалгах
 tr_mae = results[best_model]["tr_mae"]
 diff   = abs(tr_mae - results[best_model]["te_mae"])
 if diff < 0.3:
@@ -145,7 +140,7 @@ if diff < 0.3:
 else:
     print(f"     Overfitting анзаарагдлаа  (Train MAE={tr_mae:.3f}  |  зөрүү={diff:.3f})")
 
-# ── 7. Feature importance ─────────────────────────────────────────
+# Онцлогийн ач холбогдол 
 if hasattr(mdl, "feature_importances_"):
     fi = pd.Series(mdl.feature_importances_, index=FEATURES).sort_values(ascending=False)
     print(f"\n Feature importance ({best_model}):")
@@ -154,7 +149,7 @@ if hasattr(mdl, "feature_importances_"):
         pct = imp * 100
         print(f"   {feat:<24} {bar:<25} {pct:.1f}%")
 
-# ── 8. Хадгалах ───────────────────────────────────────────────────
+# Загварыг хадгалах
 payload = dict(
     model      = mdl,
     encoders   = encoders,
@@ -162,6 +157,7 @@ payload = dict(
     mae        = results[best_model]["te_mae"],
     r2         = results[best_model]["te_r2"],
     acc1       = acc_1,
+    acc_exact  = acc_ex,
     model_name = best_model,
 )
 path = os.path.join(MODEL_DIR, "stress_model.pkl")
