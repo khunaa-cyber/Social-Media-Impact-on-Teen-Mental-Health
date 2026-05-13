@@ -153,7 +153,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
 
         if key == "Sleep_Duration":
             priorities.append({
-                "icon":   "🌙",
+                "icon":   "",
                 "title":  "Унтах цагаа нэмэгдүүл",
                 "action": (
                     f"Одоо {val:.1f} цаг унтаж байгаа бол 7.5 цаг болгон нэмэх зорилт тавь. "
@@ -165,7 +165,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
         elif key == "Physical_Activity":
             need = max(0, 150 - val)
             priorities.append({
-                "icon":   "🏃",
+                "icon":   "",
                 "title":  "Биеийн идэвхийг нэмэгдүүл",
                 "action": (
                     f"Долоо хоногт {val:.0f}→150 мин болгох ({need:.0f} мин нэмэх). "
@@ -176,7 +176,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
             })
         elif key == "Social_Media_Hours":
             priorities.append({
-                "icon":   "📵",
+                "icon":   "",
                 "title":  "Нийгмийн хэрэгслийн хязгаар тавь",
                 "action": (
                     f"Өдөрт {val:.1f}→2 цаг болгон бууруул. "
@@ -187,7 +187,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
             })
         elif key == "Study_Hours":
             priorities.append({
-                "icon":   "📚",
+                "icon":   "",
                 "title":  "Суралцах цагаа тохируул",
                 "action": (
                     f"Өдөрт {val:.1f}→6 цаг болгон бууруул. "
@@ -198,7 +198,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
             })
         elif key == "CGPA":
             priorities.append({
-                "icon":   "📈",
+                "icon":   "",
                 "title":  "Сурлагын дэмжлэг авах",
                 "action": (
                     "Багш, зөвлөхтэй нэг-нэгтэй уулзаж нэмэлт дэмжлэг авах. "
@@ -209,7 +209,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
             })
         elif key == "Depression":
             priorities.append({
-                "icon":   "💙",
+                "icon":   "",
                 "title":  "Сэтгэл зүйн дэмжлэг авах",
                 "action": (
                     "Сэтгэл зүйч буюу зөвлөхтэй уулзах нь хамгийн үр дүнтэй арга. "
@@ -224,7 +224,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
             key = c["key"]
             if key == "Sleep_Duration":
                 priorities.append({
-                    "icon":   "🌙",
+                    "icon":   "",
                     "title":  "Унтах дэглэмээ хадгал",
                     "action": "Өдөр бүр ижил цагт унтаж босох нь биоритмийг тогтвортой байлгана.",
                     "impact": f"Хамгийн нөлөөтэй хүчин зүйл ({c['pct']}%)",
@@ -232,7 +232,7 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
                 })
             elif key == "Physical_Activity":
                 priorities.append({
-                    "icon":   "🏃",
+                    "icon":   "",
                     "title":  "Биеийн идэвхийг хадгал",
                     "action": "Долоо хоногт 150+ минутын хөдөлгөөнийг тогтмол үргэлжлүүл.",
                     "impact": f"2 дахь нөлөөтэй хүчин зүйл ({c['pct']}%)",
@@ -261,16 +261,16 @@ def predict_stress(data: dict) -> dict:
     score = float(np.clip(MODEL.predict([row])[0], 2, 10))
 
     if score <= 3:
-        level, color, emoji = "Бага",      "#4CAF50", "😊"
+        level, color = "Бага",      "#4CAF50"
         advice = "Стрессийн түвшин бага байна. Одоогийн амьдралын хэв маягаа хадгалаарай."
     elif score <= 5:
-        level, color, emoji = "Дунд",      "#FF9800", "😐"
+        level, color = "Дунд",      "#FF9800"
         advice = "Стресс дунд зэрэг байна. Унтах болон биеийн идэвхэд анхаарлаа хандуул."
     elif score <= 7:
-        level, color, emoji = "Өндөр",     "#FF5722", "😟"
+        level, color = "Өндөр",     "#FF5722"
         advice = "Стресс өндөр байна. Амралт, биеийн тамир, нийгмийн хэрэгслийн хэрэглээг тохируул."
     else:
-        level, color, emoji = "Маш өндөр", "#F44336", "😰"
+        level, color = "Маш өндөр", "#F44336"
         advice = "Стресс маш өндөр байна. Яаралтай амрах, мэргэжилтэнтэй зөвлөлдөхийг зөвлөж байна."
 
     factors = []
@@ -291,7 +291,6 @@ def predict_stress(data: dict) -> dict:
         "score":      round(score, 1),
         "level":      level,
         "color":      color,
-        "emoji":      emoji,
         "advice":     advice,
         "factors":    factors,
         "risk_count": sum(1 for f in factors if f["high"]),

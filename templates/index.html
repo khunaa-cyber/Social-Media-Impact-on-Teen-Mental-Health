@@ -11,7 +11,6 @@
 <header class="header">
   <div class="container header-inner">
     <div class="logo-wrap">
-      <span class="logo-icon">🧠</span>
       <div>
         <h1>Оюутны Стресс Шинжилгээ</h1>
         <p>Амьдралын хэв маяг дээр суурилсан AI шинжилгээ</p>
@@ -56,7 +55,7 @@
 
       <!-- ── STEP 1: Ерөнхий мэдээлэл ── -->
       <div class="step-panel active" id="step0">
-        <h2 class="step-title">📋 Ерөнхий мэдээлэл</h2>
+        <h2 class="step-title">Ерөнхий мэдээлэл</h2>
         <p class="step-desc">Таны үндсэн мэдээллийг оруулна уу</p>
 
         <div class="row-2">
@@ -93,12 +92,12 @@
 
       <!-- ── STEP 2: Амьдралын хэв маяг ── -->
       <div class="step-panel" id="step1">
-        <h2 class="step-title">🏃 Амьдралын хэв маяг</h2>
+        <h2 class="step-title">Амьдралын хэв маяг</h2>
         <p class="step-desc">Өдөр тутмын дэглэм, зуршлаа оруулна уу</p>
 
         <div class="field">
           <label>
-            🌙 Унтах цаг (цаг/шөнө)
+            Унтах цаг (цаг/шөнө)
             <span class="val-badge" id="sleep_badge">7.0 ц</span>
           </label>
           <input type="range" name="Sleep_Duration" min="3" max="10" step="0.5" value="7"
@@ -108,7 +107,7 @@
 
         <div class="field">
           <label>
-            💪 Биеийн идэвх (мин/долоо хоног)
+            Биеийн идэвх (мин/долоо хоног)
             <span class="val-badge" id="act_badge">120 мин</span>
           </label>
           <input type="range" name="Physical_Activity" min="0" max="420" step="10" value="120"
@@ -119,7 +118,7 @@
         <div class="row-2">
           <div class="field">
             <label>
-              📱 Нийгмийн хэрэгсэл
+              Нийгмийн хэрэгсэл
               <span class="val-badge" id="sm_badge">2.0 ц</span>
             </label>
             <input type="range" name="Social_Media_Hours" min="0" max="10" step="0.5" value="2"
@@ -128,7 +127,7 @@
           </div>
           <div class="field">
             <label>
-              📚 Суралцах цаг
+              Суралцах цаг
               <span class="val-badge" id="st_badge">4.0 ц</span>
             </label>
             <input type="range" name="Study_Hours" min="0" max="14" step="0.5" value="4"
@@ -140,11 +139,10 @@
 
       <!-- ── STEP 3: Сэтгэлзүйн байдал ── -->
       <div class="step-panel" id="step2">
-        <h2 class="step-title">💙 Сэтгэлзүйн байдал</h2>
+        <h2 class="step-title">Сэтгэлзүйн байдал</h2>
         <p class="step-desc">Сүүлийн үеийн сэтгэлзүйн байдлаа тэмдэглэнэ үү</p>
 
         <div class="depr-card">
-          <div class="depr-icon">🧠</div>
           <div class="depr-body">
             <div class="depr-title">Сэтгэл гутрал байна уу?</div>
             <div class="depr-sub">Уй гашуу, ганцаардал, хоосон мэдрэмж байнга байгаа эсэх</div>
@@ -157,7 +155,6 @@
         </div>
 
         <div class="final-note">
-          <span class="note-icon">ℹ️</span>
           <p>Оруулсан мэдээлэл дээр үндэслэн AI шинжилгээ хийж стрессийн түвшин болон зөвлөмжийг гаргана.</p>
         </div>
       </div>
@@ -180,12 +177,12 @@
   <aside class="result-col">
 
     <div class="card placeholder" id="placeholder">
-      <div class="ph-icon">🧩</div>
+      <div class="ph-icon">AI</div>
       <p>Мэдээллээ алхам алхмаар оруулаад шинжилгээ хийлгэнэ үү</p>
       <ul class="ph-hints">
-        <li>🌙 Унтах цаг стрессийн 59.9%-д нөлөөлнө</li>
-        <li>🏃 Биеийн идэвх 30.6%-д нөлөөлнө</li>
-        <li>🤖 AI хүчин зүйлсийг хамтад нь шинжилнэ</li>
+        <li>Унтах цаг стрессийн 59.9%-д нөлөөлнө</li>
+        <li>Биеийн идэвх 30.6%-д нөлөөлнө</li>
+        <li>AI хүчин зүйлсийг хамтад нь шинжилнэ</li>
       </ul>
     </div>
 
@@ -213,25 +210,25 @@
 
       <div class="ai-analysis-box" id="aiAnalysisBox">
         <div class="ai-header">
-          <span class="ai-tag">🤖 AI Шинжилгээ</span>
+          <span class="ai-tag">AI Шинжилгээ</span>
           <span class="ai-sub" id="riskTotalPct"></span>
         </div>
         <p class="ai-why" id="aiWhy"></p>
       </div>
 
       <div class="priorities-section" id="prioritiesSection">
-        <h3 class="section-heading">⚡ Тэргүүлэх зөвлөмжүүд</h3>
+        <h3 class="section-heading">Зөвлөмжүүд</h3>
         <div id="prioritiesList" class="priorities-list"></div>
       </div>
 
       <div class="risk-summary" id="riskSummary"></div>
 
-      <h3 class="section-heading factors-head">📊 Хүчин зүйлсийн нөлөөлөл</h3>
+      <h3 class="section-heading factors-head">Хүчин зүйлсийн нөлөөлөл</h3>
       <div id="factorsList" class="factors-list"></div>
 
       <div class="model-info" id="modelInfo"></div>
 
-      <button class="btn-retry" onclick="resetForm()">🔄 Дахин шинжлэх</button>
+      <button class="btn-retry" onclick="resetForm()">Дахин шинжлэх</button>
     </div>
 
   </aside>

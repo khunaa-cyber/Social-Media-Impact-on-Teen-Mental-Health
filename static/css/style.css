@@ -38,7 +38,6 @@ body {
 }
 .header-inner  { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .logo-wrap     { display: flex; align-items: center; gap: 14px; }
-.logo-icon     { font-size: 2.2rem; }
 .header h1     { font-size: 1.35rem; font-weight: 700; }
 .header p      { font-size: .83rem; opacity: .8; margin-top: 2px; }
 .model-badge   { background: rgba(255,255,255,.18); border-radius: 30px; padding: 6px 14px; font-size: .8rem; display: flex; align-items: center; gap: 7px; }
@@ -284,7 +283,6 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
   border-radius: 10px;
   padding: 12px 14px;
 }
-.note-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
 .final-note p { font-size: .81rem; color: #0369a1; line-height: 1.55; }
 
 /* ── Placeholder ────────────────────────── */

@@ -56,7 +56,7 @@ function updateStepUI(direction) {
 
   // Next button label
   const btnNext = document.getElementById('btnNext');
-  btnNext.textContent = currentStep === TOTAL_STEPS - 1 ? '🔍 Шинжилгээ хийх' : 'Дараах →';
+  btnNext.textContent = currentStep === TOTAL_STEPS - 1 ? 'Шинжилгээ хийх' : 'Дараах →';
 }
 
 function showStep(newStep, direction) {
@@ -113,7 +113,7 @@ updateStepUI('next');
 async function submitForm() {
   const btnNext = document.getElementById('btnNext');
   btnNext.disabled    = true;
-  btnNext.textContent = '⏳ Шинжилж байна...';
+  btnNext.textContent = 'Шинжилж байна...';
 
   // Collect all form data
   const fd   = new FormData(document.getElementById('stressForm'));
@@ -148,7 +148,7 @@ async function submitForm() {
     console.error(err);
   } finally {
     btnNext.disabled    = false;
-    btnNext.textContent = '🔍 Шинжилгээ хийх';
+    btnNext.textContent = 'Шинжилгээ хийх';
   }
 }
 
@@ -175,7 +175,7 @@ function setRiskBar(riskCount, total) {
   const pct = Math.round((riskCount / total) * 100);
   const col  = pct <= 30 ? '#4CAF50' : pct <= 60 ? '#FF9800' : '#F44336';
   document.getElementById('riskSummary').innerHTML = `
-    <span>⚠️ Эрсдэлт хүчин зүйл:</span>
+    <span>Эрсдэлт хүчин зүйл:</span>
     <div class="risk-bar-wrap">
       <div class="risk-bar" style="width:${pct}%;background:${col}"></div>
     </div>
@@ -198,7 +198,7 @@ function renderAnalysis(analysis) {
     list.insertAdjacentHTML('beforeend', `
       <div class="priority-item">
         <div class="p-num">${i + 1}</div>
-        <div class="p-icon">${p.icon}</div>
+        <div class="p-icon">${p.icon || ''}</div>
         <div class="p-body">
           <div class="p-title">${p.title}</div>
           <div class="p-action">${p.action}</div>
@@ -230,7 +230,7 @@ function renderFactors(factors, contributions) {
   list.innerHTML = '';
   [...factors].sort((a, b) => b.high - a.high).forEach(f => {
     const cls  = f.high ? 'risk' : 'ok';
-    const icon = f.high ? '⚠️' : '✅';
+    const icon = f.high ? '!' : '';
     const fmt  = FMT[f.key] || (v => v);
     const cpct = contribMap[f.key] || 0;
 
@@ -256,7 +256,7 @@ function renderFactors(factors, contributions) {
 // ── Model info footer ─────────────────────────────────────────────
 function setModelInfo(info) {
   document.getElementById('modelInfo').innerHTML = `
-    <span>🌲 Random Forest</span>
+    <span>Random Forest</span>
     <span>MAE <strong>${info.mae}</strong></span>
     <span>R² <strong>${info.r2}</strong></span>
     <span>±1 нарийвчлал <strong>${info.acc1}%</strong></span>
