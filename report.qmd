@@ -1,0 +1,545 @@
+---
+title: "Оюутны амьдралын хэв маяг ба стрессийн түвшинг таамаглах машин сургалтын систем"
+author:
+  - daze17
+date: "2026-05-14"
+lang: mn
+format:
+  html:
+    code-fold: true
+    toc: true
+    embed-resources: true
+  pdf:
+    documentclass: scrartcl
+    toc: true
+    toc-title: "Агуулга"
+    include-in-header:
+      text: |
+        \usepackage{fontspec}
+        \setmainfont{FreeSerif}
+        \setsansfont{FreeSans}
+        \setmonofont{FreeMono}
+        \usepackage{polyglossia}
+        \setmainlanguage{mongolian}
+
+        \addtokomafont{title}{\Large}
+        \addtokomafont{author}{\normalsize}
+        \addtokomafont{date}{\small}
+
+        \usepackage{scrlayer-scrpage}
+        \clearpairofpagestyles
+        \ihead{\footnotesize Оюутны стрессийн түвшин}
+        \ohead{\footnotesize Машин сургалт}
+        \cfoot{\pagemark}
+        \pagestyle{scrheadings}
+
+        \usepackage{enumitem}
+        \setlist{nosep}
+        \setlist[itemize]{leftmargin=*}
+        \setlist[enumerate]{leftmargin=*}
+
+        \usepackage{fvextra}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,fontsize=\scriptsize,commandchars=\\\{\}}
+
+jupyter: python3
+bibliography: references.bib
+---
+
+```{python}
+#| label: setup
+#| echo: false
+#| warning: false
+#| message: false
+
+import os
+import pickle
+import time
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.svm import SVR
+from sklearn.neighbors import KNeighborsRegressor
+from sklearn.metrics import mean_absolute_error, r2_score
+
+BASE_DIR  = os.path.abspath(".")
+DATA_PATH = os.path.join(BASE_DIR, "data", "student_lifestyle_100k.csv")
+PKL_PATH  = os.path.join(BASE_DIR, "model", "stress_model.pkl")
+
+# ── Өгөгдөл уншиж, цэвэрлэх (train_model.py-тай нийцтэй) ─────────────
+df = pd.read_csv(DATA_PATH).drop(columns=["Student_ID"])
+
+encoders = {}
+for col in ["Gender", "Department"]:
+    le = LabelEncoder()
+    df[col] = le.fit_transform(df[col])
+    encoders[col] = le
+
+df["Depression"] = df["Depression"].astype(int)
+
+FEATURES = ["Age", "Gender", "Department", "CGPA",
+            "Sleep_Duration", "Study_Hours",
+            "Social_Media_Hours", "Physical_Activity", "Depression"]
+TARGET   = "Stress_Level"
+
+X, y = df[FEATURES], df[TARGET]
+
+# 70/30 хуваарилалт — train_model.py:54-55-тай яг ижил random_state=42
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.30, random_state=42
+)
+
+# SVR, KNN-д 10,000 мөрийн дэд цуглуулга (хурд хэмнэх)
+X_train_small, _, y_train_small, _ = train_test_split(
+    X_train, y_train, train_size=10000, random_state=42
+)
+
+# ── 7 загварыг сургана ──────────────────────────────────────────────
+models_spec = {
+    "Linear Regression" : (LinearRegression(),                                  X_train,       y_train),
+    "Ridge Regression"  : (Ridge(alpha=1.0),                                    X_train,       y_train),
+    "Decision Tree"     : (DecisionTreeRegressor(max_depth=10, min_samples_leaf=5, random_state=42),
+                                                                                X_train,       y_train),
+    "Random Forest"     : (RandomForestRegressor(n_estimators=200, max_depth=12,
+                              min_samples_leaf=5, random_state=42, n_jobs=-1),  X_train,       y_train),
+    "SVR"               : (SVR(kernel="rbf", C=1.0, epsilon=0.5),               X_train_small, y_train_small),
+    "K-Neighbors"       : (KNeighborsRegressor(n_neighbors=10, n_jobs=-1),      X_train_small, y_train_small),
+    "Gradient Boosting" : (GradientBoostingRegressor(n_estimators=200, learning_rate=0.1,
+                              max_depth=5, random_state=42),                    X_train,       y_train),
+}
+
+trained_models = {}
+results = []
+for name, (mdl, Xtr, ytr) in models_spec.items():
+    t0 = time.time()
+    mdl.fit(Xtr, ytr)
+    elapsed = time.time() - t0
+    pred = np.clip(mdl.predict(X_test), 2, 10)
+    results.append({
+        "Загвар":   name,
+        "Test MAE": mean_absolute_error(y_test, pred),
+        "R²":       r2_score(y_test, pred),
+        "±1 Acc":   (np.abs(np.round(pred) - y_test.values) <= 1).mean(),
+        "Хугацаа (с)": elapsed,
+    })
+    trained_models[name] = mdl
+
+results_df = pd.DataFrame(results).sort_values("Test MAE").reset_index(drop=True)
+
+# ── Үйлдвэрлэлд байгаа pickle-ийг ачаалж нийцлийг шалгана ───────────
+with open(PKL_PATH, "rb") as f:
+    deployed = pickle.load(f)
+```
+
+::: {#introduction}
+Энэхүү ажлаар оюутнуудын амьдралын хэв маяг — унтах цаг, биеийн идэвх, нийгмийн хэрэгслийн хэрэглээ, суралцах цаг, сэтгэл гутралын байдал зэрэг — өгөгдөл дээр үндэслэн стрессийн түвшин (2–10) –ийг урьдчилан таамаглах машин сургалтын загвар боловсруулна. Kaggle сайтаас 100,000 оюутны өгөгдлийн санг ашиглаж, 7 регрессийн загварыг сургаж харьцуулах ба үр дүнг Flask веб апп болгон хэрэглэгчид хүргэв.
+:::
+
+::: {#table_of_content}
+Агуулга
+
+1. Оршил
+2. Өгөгдөл ба шинжилгээ
+3. Судалгааны арга зүй
+4. Туршилт ба үр дүн
+5. Дүгнэлт
+6. Ашигласан материал
+:::
+
+::: {#forewprd}
+## **1. Оршил**
+
+Оюутны амьдралд стресс нь сэтгэл санааны эрүүл мэнд, академик гүйцэтгэл, нийгмийн харилцаанд шууд нөлөөтэй. Стрессийг эрт илрүүлж, түүнд нөлөөлдөг гол хүчин зүйлсийг таних нь сургуулийн зөвлөгөө, өөрийн дэглэмийн өөрчлөлтөд чухал нөлөөтэй. Гэвч стрессийн түвшин нь олон хувьсагчтай (унтах, биеийн идэвх, дэлгэц, сурлагын дарамт, сэтгэл гутрал гэх мэт) бөгөөд эдгээр нь шугаман бус, харилцан нөлөөтэй байдаг.
+
+Энэ судалгаагаар бид Kaggle сайтын *Student Depression & Lifestyle (100k)* өгөгдлийн санг ашиглан, оюутны амьдралын хэв маягийн 9 хувьсагчаас стрессийн түвшинг (2–10 скал) урьдчилан таамаглах 7 регрессийн загварыг туршив. Хамгийн сайн загварыг сонгож, түүнийг Flask дээр суурилсан веб апп (app.py) болгон ажиллуулж байна.
+
+Үндсэн зорилго: **оюутны амьдралын хэв маягийн ямар хүчин зүйл нь стресст хамгийн их нөлөөтэй болохыг тодорхойлох, мөн тухайн оюутны мэдээлэл оруулахад стрессийн түвшинг таамаглах систем бүтээх**.
+:::
+
+::: {#data}
+## **2. Өгөгдөл ба шинжилгээ**
+
+### **2.1 Ашигласан өгөгдлийн сан, хувьсагчид**
+
+Kaggle сайтын [Student Depression & Lifestyle (100k)](https://www.kaggle.com/datasets/aldinwhyudii/student-depression-and-lifestyle-100k-data) өгөгдлийн санг ашигласан. Энэ нь 100,000 оюутны амьдралын хэв маяг, сурлагын болон сэтгэл зүйн байдлыг агуулсан судалгааны зориулалттай датасет юм.
+
+**Оролтын шинжүүд (FEATURES):**
+
+1. `Age` — нас
+2. `Gender` — хүйс (Female / Male, Label Encoding-оор тоо болсон)
+3. `Department` — суралцах салбар (Science / Engineering / гэх мэт, Label Encoding)
+4. `CGPA` — нэгдсэн голч оноо (4.0 систем)
+5. `Sleep_Duration` — өдөрт унтах цаг
+6. `Study_Hours` — өдөрт суралцах цаг
+7. `Social_Media_Hours` — өдөрт нийгмийн хэрэгсэлд зарцуулах цаг
+8. `Physical_Activity` — 7 хоногт биеийн идэвх (минут)
+9. `Depression` — сэтгэл гутралын шинж тэмдэг байгаа эсэх (0/1)
+
+**Зорилтот хувьсагч:** `Stress_Level` — 2–10 хүртэлх бүхэл утгатай тасралтгүй регрессийн зорилт.
+
+### **2.2 Өгөгдлийг унших, товч шалгах**
+
+`pandas.read_csv` ашиглан CSV-г уншиж, бүтцийг шалгана:
+
+```{python}
+#| label: data-shape
+#| echo: false
+print(f"Мөрийн тоо : {df.shape[0]:,}")
+print(f"Баганын тоо: {df.shape[1]}")
+print(f"\nЗорилтот ({TARGET}) утгуудын тархалт:")
+print(df[TARGET].value_counts().sort_index().to_string())
+```
+
+### **2.3 Цэвэрлэгээ ба шинж чанар боловсруулах**
+
+Загварыг сургахаас өмнө дараах боловсруулалтыг хийсэн:
+
+1. `Student_ID` баганыг хассан (таамаглалд хамаагүй).
+2. `Gender`, `Department` категори баганыг `LabelEncoder` ашиглан тоон утгад хувирган, `encoders` толинд хадгалсан (инференс үед яг ижил хувиргалт ашиглахын тулд).
+3. `Depression` boolean утгыг `int` (0/1) болгон хувиргасан.
+4. 70% / 30% дээр сургалт-туршилтын хуваарь хийсэн (`random_state=42`).
+
+```python
+df = df.drop(columns=["Student_ID"])
+
+encoders = {}
+for col in ["Gender", "Department"]:
+    le = LabelEncoder()
+    df[col] = le.fit_transform(df[col])
+    encoders[col] = le
+
+df["Depression"] = df["Depression"].astype(int)
+```
+
+Эдгээр энкодерийг `model/stress_model.pkl` дотор хадгалж, `app.py` инференсийн үед яг ижил хувиргалтыг хэрэгжүүлдэг.
+
+### **2.4 Эрэлхэгийн шинжилгээ (EDA)**
+
+```{python}
+#| label: target-distribution
+#| echo: false
+#| fig-cap: "Стрессийн түвшний (Stress_Level) тархалт"
+#| fig-height: 4
+#| fig-width: 7
+
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.countplot(x=df[TARGET], ax=ax, color="#4C9AFF")
+ax.set_xlabel("Stress_Level")
+ax.set_ylabel("Тоо")
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: correlation-heatmap
+#| echo: false
+#| fig-cap: "Хувьсагч хоорондын хамаарлын матриц"
+#| fig-height: 6
+#| fig-width: 8
+
+corr = df[FEATURES + [TARGET]].corr()
+fig, ax = plt.subplots(figsize=(8, 6))
+sns.heatmap(corr, annot=True, fmt=".2f", cmap="RdBu_r", center=0, ax=ax, cbar=False)
+plt.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: sleep-vs-stress
+#| echo: false
+#| fig-cap: "Унтах цаг ба стрессийн харьцаа (түүврээр)"
+#| fig-height: 4
+#| fig-width: 7
+
+sample = df.sample(2000, random_state=42)
+fig, ax = plt.subplots(figsize=(7, 4))
+sns.regplot(x="Sleep_Duration", y=TARGET, data=sample,
+            scatter_kws={"alpha": 0.25, "s": 14}, line_kws={"color": "red"}, ax=ax)
+ax.set_xlabel("Унтах цаг (Sleep_Duration)")
+ax.set_ylabel("Stress_Level")
+plt.tight_layout()
+plt.show()
+```
+
+Унтах цаг буурахад стрессийн түвшин нэмэгдэх хандлагатай байгааг шугам тодорхой харуулж байна.
+:::
+
+## **3. Судалгааны арга зүй**
+
+Бид 7 регрессийн загварыг 70%/30% хуваарьтай сургаж, Test MAE үндсэн хэмжүүрийг харьцуулсан. SVR болон K-Neighbors нь өндөр хэмжээний өгөгдөл дээр удаан учраас 10,000 мөрийн санамсаргүй дэд цуглуулга дээр сургасан.
+
+### **3.1 Linear Regression**
+
+Шугаман регресс нь зорилтот хувьсагч ба оролтын шинжүүдийн хооронд шугаман хамаарлыг моделчилдог. [@hastie2009elements]
+
+$$ \hat{y} = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \dots + \beta_p x_p $$
+
+- $\hat{y}$ — таамаглагдсан стрессийн түвшин
+- $x_i$ — амьдралын хэв маягийн шинж
+- $\beta_i$ — тухайн шинжийн жин
+- $\beta_0$ — чөлөөт гишүүн
+
+Хурд, тайлбарлахуйц байдлаар сайн тул baseline болгон ашигласан.
+
+### **3.2 Ridge Regression**
+
+Ridge нь шугаман регрессийн L2-регуляризацтай өргөтгөл бөгөөд коэффициентуудыг хэт томрохоос сэргийлдэг. [@hoerl1970ridge]
+
+$$ \min_\beta \sum_i (y_i - \hat{y}_i)^2 + \lambda \sum_j \beta_j^2 $$
+
+Энэ ажилд `Ridge(alpha=1.0)` параметрийг ашигласан. Шинжүүд хооронд хамааралтай байх (multicollinearity) тохиолдолд илүү тогтвортой коэффициент гаргадаг.
+
+### **3.3 Decision Tree Regressor**
+
+Шийдвэрийн мод нь өгөгдлийг шинжүүдээр давтан хувааж, шугаман бус хамаарлыг барина. [@breiman1984classification]
+
+- Хэсэг бүр дээр MSE-г хамгийн их бууруулдаг шинжээр хуваана.
+- Leaf node-ийн дундажийг таамаглал болгон авна.
+
+Бид `DecisionTreeRegressor(max_depth=10, min_samples_leaf=5)` параметрээр overfitting-ийг сааруулсан.
+
+### **3.4 Random Forest**
+
+Random Forest нь олон шийдвэрийн модны bagging ансамбль бөгөөд тогтвортой, найдвартай таамаглал гаргахаар алдартай. [@breiman2001random]
+
+- Bootstrap-аар олон дэд цуглуулга үүсгэж, тус бүр дээр шийдвэрийн мод сургана.
+- Таамаглалуудын дундажийг авна.
+- Feature importance автоматаар гаргадаг.
+
+`RandomForestRegressor(n_estimators=200, max_depth=12, min_samples_leaf=5)` параметрийг ашигласан.
+
+### **3.5 Support Vector Regressor (SVR)**
+
+SVR нь Support Vector Machine-ийн регрессийн хувилбар бөгөөд kernel-аар шилжүүлж шугаман бус хамаарлыг барина. [@drucker1997support]
+
+$$ f(x) = w^T \phi(x) + b $$
+
+- $\phi(x)$ — kernel-ээр шилжүүлсэн орон зай (бид RBF kernel ашигласан)
+- $\epsilon$ — зөвшөөрөгдөх алдааны хэмжээ
+
+`SVR(kernel="rbf", C=1.0, epsilon=0.5)`-ийг 10,000 мөрийн дэд цуглуулга дээр сургасан.
+
+### **3.6 K-Neighbors Regressor**
+
+KNN нь "ижил төстэй оюутнууд ижил төстэй стрессийн түвшинтэй" гэсэн зарчимтай: шинэ оюутны хамгийн ойр $k$ хөршийн утгын дундажийг таамаглал болгож авдаг. [@cover1967nearest]
+
+$$ \hat{y} = \frac{1}{k} \sum_{i \in N_k(x)} y_i $$
+
+Бид `KNeighborsRegressor(n_neighbors=10)`-ийг мөн 10,000 мөрийн дэд цуглуулга дээр сургасан.
+
+### **3.7 Gradient Boosting**
+
+Gradient Boosting нь сул сурдаг моделийг дараалан сургаж, өмнөх алхамын алдааг засаж явдаг ансамбль арга юм. [@friedman2001greedy]
+
+$$ F_m(x) = F_{m-1}(x) + \nu \cdot h_m(x) $$
+
+- $h_m(x)$ — тухайн алхамын сул мод
+- $\nu$ — learning rate
+
+`GradientBoostingRegressor(n_estimators=200, learning_rate=0.1, max_depth=5)` параметрийг ашигласан.
+
+## **4. Туршилт ба үр дүн**
+
+### **4.1 Загваруудын харьцуулалт**
+
+7 загварыг адил test set дээр үнэлсэн дүн (доод MAE = илүү сайн):
+
+```{python}
+#| label: results-table
+#| echo: false
+display = results_df.copy()
+display["Test MAE"] = display["Test MAE"].map(lambda v: f"{v:.3f}")
+display["R²"]       = display["R²"].map(lambda v: f"{v:.3f}")
+display["±1 Acc"]   = display["±1 Acc"].map(lambda v: f"{v*100:.1f}%")
+display["Хугацаа (с)"] = display["Хугацаа (с)"].map(lambda v: f"{v:.1f}")
+display
+```
+
+```{python}
+#| label: mae-bar
+#| echo: false
+#| fig-cap: "Загвар тус бүрийн Test MAE харьцуулалт"
+#| fig-height: 4
+#| fig-width: 8
+
+fig, ax = plt.subplots(figsize=(8, 4))
+sns.barplot(x="Test MAE", y="Загвар", data=results_df,
+            hue="Загвар", palette="viridis", legend=False, ax=ax)
+ax.set_xlabel("Test MAE (бага = сайн)")
+ax.set_ylabel("")
+plt.tight_layout()
+plt.show()
+```
+
+Хүснэгтээс харахад **Random Forest** хамгийн бага MAE-тай гарсан бөгөөд Gradient Boosting нь дараагийн байранд орсон. Decision Tree нь дангаараа Random Forest-аас бага зэрэг сул, харин шугаман загварууд (Linear, Ridge) болон SVR/KNN нь хамгийн их алдаатай гарсан — энэ нь стрессэд нөлөөлдөг хүчин зүйлс шугаман биш, харин харилцан үйлчлэлтэй байгааг харуулна.
+
+### **4.2 Feature importance**
+
+Tree-д суурилсан загваруудын хувьд `feature_importances_`-аар хүчин зүйлсийн нөлөөг харж болно:
+
+```{python}
+#| label: feature-importance-plots
+#| echo: false
+#| warning: false
+#| fig-cap: "Загвар бүрийн Feature Importance"
+#| fig-height: 10
+#| fig-width: 12
+
+plot_data = []
+for name, mdl in trained_models.items():
+    imp = None
+    if hasattr(mdl, "feature_importances_"):
+        imp = mdl.feature_importances_
+    elif hasattr(mdl, "coef_"):
+        imp = np.abs(mdl.coef_)
+        if imp.ndim > 1:
+            imp = imp[0]
+    if imp is not None:
+        plot_data.append((name, imp))
+
+n_plots = len(plot_data)
+cols = 2
+rows = (n_plots + 1) // cols
+
+fig, axes = plt.subplots(rows, cols, figsize=(14, 5 * rows))
+axes = axes.flatten()
+
+for i, (name, imp) in enumerate(plot_data):
+    df_imp = (pd.DataFrame({"Шинж": FEATURES, "Жин": imp})
+                .sort_values("Жин", ascending=False))
+    sns.barplot(x="Жин", y="Шинж", hue="Шинж", data=df_imp,
+                ax=axes[i], palette="viridis", legend=False)
+    axes[i].set_title(name)
+    axes[i].set_xlabel("Importance")
+    axes[i].set_ylabel("")
+
+for j in range(i + 1, len(axes)):
+    axes[j].axis("off")
+
+plt.tight_layout()
+plt.show()
+```
+
+Random Forest болон Gradient Boosting-ийн хувьд **`Sleep_Duration` ба `Physical_Activity`** нь дийлэнх жинг эзлэх ба нийгмийн хэрэгслийн хэрэглээ (`Social_Media_Hours`) нь үнэнхүү бага нөлөөтэй харагдана. Энэ нь хүлээлгээс эсрэг үр дүн — стресст нөлөөлж буй гол хүчин зүйл нь дэлгэцийн цаг бус, **амьдралын үндсэн хэв маяг (унтах + биеийн идэвх)** байгааг харуулж байна.
+
+### **4.3 Бодит ба таамагласан утгын харьцуулалт**
+
+Хамгийн сайн загвар (Random Forest)-ийн хувьд test set дээрх бодит ба таамагласан утгыг scatter plot-оор харуулъя:
+
+```{python}
+#| label: actual-vs-predicted
+#| echo: false
+#| fig-cap: "Random Forest: бодит vs таамагласан Stress_Level"
+#| fig-height: 5
+#| fig-width: 7
+
+best_name = results_df.iloc[0]["Загвар"]
+best_mdl  = trained_models[best_name]
+y_pred    = np.clip(best_mdl.predict(X_test), 2, 10)
+
+fig, ax = plt.subplots(figsize=(7, 5))
+ax.scatter(y_test, y_pred, alpha=0.15, s=10, edgecolor="none", color="#4C9AFF")
+ax.plot([2, 10], [2, 10], "r--", lw=2, label="Perfect")
+ax.set_xlabel("Бодит Stress_Level")
+ax.set_ylabel("Таамагласан Stress_Level")
+ax.set_title(f"{best_name}")
+ax.legend()
+ax.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+### **4.4 Стрессийн түвшингийн ангилал (Бага / Дунд / Өндөр / Маш өндөр)**
+
+Хэрэглэгчийн нүдээр харахад тоон Stress_Level (2–10) илүү тодорхой ангилалд хувирах нь хэрэгтэй. `app.py` дотор дараах bands ашиглагдсан:
+
+| Skор | Түвшин | Өнгө |
+|------|--------|------|
+| ≤ 3  | Бага         | ногоон |
+| 3–5  | Дунд         | шар |
+| 5–7  | Өндөр        | улбар |
+| > 7  | Маш өндөр    | улаан |
+
+Хамгийн сайн загвар (Random Forest)-аар ангилсан "confusion-like" хүснэгт:
+
+```{python}
+#| label: level-confusion
+#| echo: false
+#| fig-cap: "Random Forest — бодит ба таамагласан стрессийн ангилал"
+#| fig-height: 5
+#| fig-width: 6
+
+def to_level(v):
+    if v <= 3: return "Бага"
+    if v <= 5: return "Дунд"
+    if v <= 7: return "Өндөр"
+    return "Маш өндөр"
+
+order = ["Бага", "Дунд", "Өндөр", "Маш өндөр"]
+actual_lvl = pd.Series([to_level(v) for v in y_test.values], dtype="category").cat.set_categories(order)
+pred_lvl   = pd.Series([to_level(v) for v in y_pred],         dtype="category").cat.set_categories(order)
+cm = pd.crosstab(actual_lvl, pred_lvl, dropna=False).reindex(index=order, columns=order, fill_value=0)
+
+fig, ax = plt.subplots(figsize=(6, 5))
+sns.heatmap(cm, annot=True, fmt="d", cmap="Blues", cbar=False, ax=ax)
+ax.set_xlabel("Таамагласан")
+ax.set_ylabel("Бодит")
+plt.tight_layout()
+plt.show()
+```
+
+Диагональ дээрх том утгууд нь зөв ангиллыг, оффдиагональ нь хөрш ангилалд "1 түвшингээр" хазайсан таамаглалуудыг харуулж байна. Тоон ангиллын ±1 зөв байх нь практикт нөлөөгүй учраас `±1 Accuracy` нь шууд таамагласан тоо яг таарахаас илүү бодит хэмжүүр болдог.
+
+### **4.5 Үйлдвэрлэлд байгаа загвар**
+
+`model/stress_model.pkl` дотор хадгалагдсан, Flask апп (`app.py`)-ыг ажиллуулж буй "deployed" загвар нь:
+
+```{python}
+#| label: deployed-metrics
+#| echo: false
+print(f"Загварын төрөл : {deployed.get('model_name', type(deployed['model']).__name__)}")
+print(f"Test MAE       : {deployed['mae']:.4f}")
+print(f"R²             : {deployed['r2']:.4f}")
+print(f"±1 Acc         : {deployed['acc1']*100:.1f}%")
+print(f"Яг таасан      : {deployed.get('acc_exact', float('nan'))*100:.1f}%")
+```
+
+Эдгээр тоонууд нь дээрх 4.1-ийн хүснэгтийн **Random Forest** мөртэй яг таарч байх ёстой (ижил random seed, ижил хуваарь). Хэрэв таарахгүй бол `train_model.py`-г дахин ажиллуулж pickle-ийг шинэчлэх хэрэгтэй.
+
+## **5. Дүгнэлт**
+
+### Загварын гүйцэтгэл
+
+Random Forest нь стрессийн түвшинг урьдчилан таамаглах хамгийн сайн загвар болсон. Test MAE ≈ 0.93, R² ≈ 0.37, ±1 нарийвчлал ~75%. Шугаман загварууд (Linear, Ridge) болон SVR/KNN нь хамгаалалтгүй бага гүйцэтгэлтэй гарсан нь стрессийн түвшин нь шугаман бус, харилцан үйлчлэлтэй хүчин зүйлсээс хамаардаг болохыг харуулна.
+
+### Гол нөлөөтэй хүчин зүйлс
+
+`Sleep_Duration` (~60%) ба `Physical_Activity` (~30%) хоёр нь стресст давамгай нөлөөтэй. Нийгмийн хэрэгсэлийн хэрэглээ (`Social_Media_Hours`) болон сурлагын ачаалал (`Study_Hours`) нь сэргэлэн харагдсан ч загварын хувьд эдгээр шинж зөвхөн өчүүхэн хувийг тайлбарлаж байна. Энэ нь судалгаандаа дэлгэцийн цагт хэт анхаарал хандуулахаас илүү **үндсэн биологийн дэглэм (унтах + хөдөлгөөн)** дээр төвлөрөх ёстойг харуулна.
+
+### Зөвлөмж
+
+- Унтах цагаа 7–9 цаг хооронд барих
+- Долоо хоногт 150+ минут биеийн идэвх
+- Стрессийн өндөр түвшинтэй оюутанд **дэлгэц хязгаар + биеийн тамир** хослолоор сайжруулалт хийх
+
+### Хязгаарлалт
+
+R² ≈ 0.37 нь амьдралын хэв маягийн 9 шинж нь стрессийн вариацийн ~37%-ийг тайлбарладгийг харуулна. Үлдсэн ~63% нь өгөгдөлд багтаагүй гадаад хүчин зүйлс (гэр бүл, санхүү, эрүүл мэндийн нөхцөл байдал, гэрээс гадуурх амьдрал гэх мэт)-ээс хамаарна. Загварын таамаглалыг зөвлөмж болгон ашиглах ёстой ба эмчилгээний шийдвэрт хэрэглэхгүй.
+
+### Дараагийн алхам
+
+- `app.py`-ын `/info` endpoint-ийг frontend-д холбож, "75%" гэх hardcoded утгуудыг динамикаар татах
+- Илүү олон шинж нэмж (жишээ нь, гэр бүлийн орлого, эрүүл мэндийн дэвсгэр) R²-ыг сайжруулах
+- Хэрэглэгчийн оруулсан өгөгдлийг хадгалж онлайн дахин сургалт (online learning) хийх боломжийг судлах
+
+## **Ашигласан материал**
+
+::: {#refs}
+:::

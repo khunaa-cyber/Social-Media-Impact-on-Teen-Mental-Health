@@ -5,7 +5,7 @@ app.py — Student Stress Level Detection System
 Нээх      : http://127.0.0.1:5000
 """
 
-import os, pickle
+import os, pickle, sys
 import numpy as np
 from flask import Flask, render_template, request, jsonify
 
@@ -14,8 +14,15 @@ MODEL_PATH = os.path.join(BASE_DIR, "model", "stress_model.pkl")
 
 app = Flask(__name__)
 
-with open(MODEL_PATH, "rb") as f:
-    pkg = pickle.load(f)
+try:
+    with open(MODEL_PATH, "rb") as f:
+        pkg = pickle.load(f)
+except FileNotFoundError:
+    sys.stderr.write(
+        f"model/stress_model.pkl байхгүй байна ({MODEL_PATH}). "
+        f"Эхлээд: python3 train_model.py\n"
+    )
+    sys.exit(1)
 
 MODEL       = pkg["model"]
 ENCODERS    = pkg["encoders"]
@@ -24,6 +31,7 @@ MODEL_MAE   = pkg["mae"]
 MODEL_R2    = pkg["r2"]
 MODEL_ACC1  = pkg["acc1"]
 MODEL_EXACT = pkg.get("acc_exact", 0.25)
+MODEL_NAME  = pkg.get("model_name", type(MODEL).__name__)
 
 # ── Загварын feature importance жин (загвараас динамикаар авна) ─
 if hasattr(MODEL, "feature_importances_"):
@@ -247,16 +255,36 @@ def generate_ai_analysis(data: dict, score: float, factors: list) -> dict:
     }
 
 
+class PredictInputError(ValueError):
+    pass
+
+
 def predict_stress(data: dict) -> dict:
+    if not isinstance(data, dict):
+        raise PredictInputError("JSON биет dict байх ёстой")
+
+    missing = [f for f in FEATURES if f not in data]
+    if missing:
+        raise PredictInputError(
+            f"Дутуу талбарууд: {', '.join(missing)}"
+        )
+
     row = []
     for feat in FEATURES:
-        val = data.get(feat, 0)
+        val = data[feat]
         if feat in ENCODERS:
             try:
                 val = int(ENCODERS[feat].transform([str(val)])[0])
-            except Exception:
-                val = 0
-        row.append(float(val))
+            except ValueError:
+                raise PredictInputError(
+                    f"'{feat}' талбарт танигдахгүй утга: {val!r}"
+                )
+        try:
+            row.append(float(val))
+        except (TypeError, ValueError):
+            raise PredictInputError(
+                f"'{feat}' талбар тоон утга байх ёстой, ирсэн: {val!r}"
+            )
 
     score = float(np.clip(MODEL.predict([row])[0], 2, 10))
 
@@ -311,11 +339,28 @@ def index():
 
 @app.route("/predict", methods=["POST"])
 def predict():
-    data = request.get_json()
-    return jsonify(predict_stress(data))
+    data = request.get_json(silent=True)
+    if data is None:
+        return jsonify({"error": "JSON биет шаардлагатай"}), 400
+    try:
+        return jsonify(predict_stress(data))
+    except PredictInputError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@app.route("/info")
+def info():
+    return jsonify({
+        "model_name": MODEL_NAME,
+        "features":   FEATURES,
+        "mae":        round(MODEL_MAE,   4),
+        "r2":         round(MODEL_R2,    4),
+        "acc1":       round(MODEL_ACC1,  4),
+        "acc_exact":  round(MODEL_EXACT, 4),
+    })
 
 
 if __name__ == "__main__":
     print(f"Загвар: MAE={MODEL_MAE:.3f}  R²={MODEL_R2:.3f}  ±1Acc={MODEL_ACC1*100:.1f}%")
     print("http://127.0.0.1:5000")
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1", port=5000)
