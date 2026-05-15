@@ -4,7 +4,7 @@ __pycache__/
 .DS_Store
 
 # Quarto build outputs
-/report.html
-/report.pdf
+# /report.html
+# /report.pdf
 /report_files/
 /.quarto/
